@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website 2 - Trần Đăng Duy - K235480106012</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(135deg, #134e5e, #71b280);
+            min-height: 100vh;
+            padding: 30px 15px;
+            color: #333;
+        }
+        .container {
+            background: #fff;
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 32px;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 { text-align: center; color: #134e5e; margin-bottom: 6px; }
+        h2 { text-align: center; color: #2f7d5b; font-size: 18px; margin-bottom: 20px; }
+        .info { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+        .info td { padding: 9px 8px; border-bottom: 1px solid #e5e5e5; }
+        .info td:first-child { font-weight: bold; width: 35%; color: #134e5e; }
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+        select, button {
+            padding: 10px 16px; font-size: 15px; border-radius: 6px; border: 1px solid #aaa;
+        }
+        button { background: #2f7d5b; color: #fff; border: none; cursor: pointer; }
+        button:hover { background: #134e5e; }
+        #status { margin-bottom: 12px; font-weight: bold; }
+        .ok { color: #1a7f37; }
+        .err { color: #c62828; }
+        table.data { width: 100%; border-collapse: collapse; }
+        table.data th, table.data td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+        table.data th { background: #134e5e; color: #fff; }
+        table.data tr:nth-child(even) { background: #f3f8f5; }
+        td.money { text-align: right; }
+        pre {
+            margin-top: 20px; background: #1e1e1e; color: #9cdcfe;
+            padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>WEBSITE 2 - GỌI API NODE-RED</h1>
+        <h2>BÀI TẬP LỚN - LẬP TRÌNH WEB</h2>
+
+        <table class="info">
+            <tr><td>Họ và tên</td><td>Trần Đăng Duy</td></tr>
+            <tr><td>Mã sinh viên</td><td>K235480106012</td></tr>
+            <tr><td>Lớp</td><td>K59.KTP</td></tr>
+            <tr><td>Tên học phần</td><td>Lập trình web</td></tr>
+            <tr><td>Endpoint API</td><td>/api/tacke</td></tr>
+        </table>
+
+        <div class="toolbar">
+            <label for="min">Lọc học bổng tối thiểu:</label>
+            <select id="min">
+                <option value="">Tất cả</option>
+                <option value="1000000">Từ 1.000.000 đ</option>
+                <option value="2000000">Từ 2.000.000 đ</option>
+                <option value="3000000">Từ 3.000.000 đ</option>
+            </select>
+            <button id="btnLoad">Gọi API và hiển thị</button>
+        </div>
+
+        <div id="status"></div>
+
+        <table class="data" id="tblData" style="display:none;">
+            <thead>
+                <tr><th>STT</th><th>Họ và tên</th><th>Học bổng (VNĐ)</th></tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+        </table>
+
+        <pre id="raw" style="display:none;"></pre>
+    </div>
+
+    <script>
+        const btnLoad = document.getElementById('btnLoad');
+        const selMin  = document.getElementById('min');
+        const statusEl = document.getElementById('status');
+        const tbl = document.getElementById('tblData');
+        const tbody = document.getElementById('tbody');
+        const raw = document.getElementById('raw');
+
+        async function loadData() {
+            statusEl.className = '';
+            statusEl.textContent = 'Đang gọi API...';
+
+            // Đường dẫn tương đối -> cùng nguồn gốc (same-origin), không bị CORS / Mixed Content
+            let url = '/api/tacke';
+            if (selMin.value !== '') {
+                url += '?min=' + encodeURIComponent(selMin.value);
+            }
+
+            try {
+                const res = await fetch(url);
+                if (!res.ok) {
+                    throw new Error('HTTP ' + res.status);
+                }
+                const data = await res.json();
+
+                if (data.ok !== 1) {
+                    throw new Error('API trả về ok = ' + data.ok);
+                }
+
+                statusEl.className = 'ok';
+                statusEl.textContent = 'Kết quả: ' + data.msg + ' (' + data.dssv.length + ' sinh viên)';
+
+                tbody.innerHTML = '';
+                data.dssv.forEach(function (sv, index) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML =
+                        '<td>' + (index + 1) + '</td>' +
+                        '<td>' + sv.name + '</td>' +
+                        '<td class="money">' + Number(sv.money).toLocaleString('vi-VN') + '</td>';
+                    tbody.appendChild(tr);
+                });
+                tbl.style.display = 'table';
+
+                raw.style.display = 'block';
+                raw.textContent = JSON.stringify(data, null, 2);
+            } catch (err) {
+                statusEl.className = 'err';
+                statusEl.textContent = 'Lỗi khi gọi API: ' + err.message;
+                tbl.style.display = 'none';
+                raw.style.display = 'none';
+            }
+        }
+
+        btnLoad.addEventListener('click', loadData);
+        window.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>
